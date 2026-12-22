@@ -144,7 +144,7 @@ export const matchCandidateSchema = z.object({
   llmReason: textSchema.nullable(),
   status: z.enum(CandidateStatus),
 }).refine((row) => (row.llmVerdict === LlmVerdict.Unjudged) === (row.llmReason === null), {
-  message: "llmReason must be null exactly when llmVerdict is unjudged",
+  error: "llmReason must be null exactly when llmVerdict is unjudged",
 });
 
 /** A match candidate as {@link matchCandidateSchema} accepts it. */
@@ -184,7 +184,7 @@ export const scanRunSchema = z.object({
   outcome: z.enum(ScanOutcome),
   errorKind: z.enum(StoreErrorKind).nullable(),
 }).refine((run) => (run.outcome === ScanOutcome.Ok) === (run.errorKind === null), {
-  message: "errorKind must be null exactly when the outcome is ok",
+  error: "errorKind must be null exactly when the outcome is ok",
 });
 
 /** A scan run as {@link scanRunSchema} accepts it. */

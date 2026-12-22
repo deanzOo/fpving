@@ -1,4 +1,24 @@
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-31
+ignoreUntil = 2027-03-31
 reason = "minimatch 10 reaches only dev tooling (eslint, typedoc); no 10.x fix and typedoc breaks on 11. Tracked in deanzOo/fpving#15."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-31
+reason = "minimatch 10 reaches only dev tooling (eslint, typedoc); fixed only in 11.x. Tracked in deanzOo/fpving#15."
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-03-31
+reason = "css-what 7 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-what 8 yet."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-03-31
+reason = "css-what 7 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-what 8 yet."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-03-31
+reason = "css-what 7 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-what 8 yet."
