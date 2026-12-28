@@ -40,7 +40,7 @@ export const gearItemSchema = z
     specs: z.record(z.string(), specValueSchema),
   })
   .refine((item) => gearSpecsSchema.safeParse(stripSources(item)).success, {
-    message: "specs must satisfy the gear spec vocabulary of the item's kind",
+    error: "specs must satisfy the gear spec vocabulary of the item's kind",
     path: ["specs"],
   });
 
