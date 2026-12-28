@@ -62,7 +62,7 @@ const callRequestSchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal(CallMethod.CatalogGet), key: z.string() }),
 ]);
 
-const loadedManifestSchema = z.union([manifestSchema, catalogManifestSchema]);
+const loadedManifestSchema = z.union([manifestSchema.strict(), catalogManifestSchema]);
 
 const capabilityCallSchema = z.discriminatedUnion("capability", [
   z.object({

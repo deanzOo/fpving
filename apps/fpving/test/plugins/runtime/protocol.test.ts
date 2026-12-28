@@ -53,6 +53,10 @@ describe("Plugin worker protocol", () => {
     ["an unknown type", { type: "explode" }],
     ["a ready message with an invalid manifest", { type: MessageType.Ready, manifest: { id: "Bad Id" } }],
     ["a catalog manifest with domains", { type: MessageType.Ready, manifest: { ...CATALOG_MANIFEST, domains: [] } }],
+    ["a catalog manifest that also passes as a store's", {
+      type: MessageType.Ready,
+      manifest: { ...MANIFEST, kind: "catalog" },
+    }],
     ["a call result without an id", { type: MessageType.CallResult, result: 1 }],
     ["a negative id", { type: MessageType.CallResult, id: -1, result: 1 }],
     ["an unknown capability", { type: MessageType.CapabilityCall, id: 1, call: { capability: "fs.read", url: "/" } }],
