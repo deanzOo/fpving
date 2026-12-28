@@ -22,3 +22,33 @@ reason = "css-what 7 reaches only the docs build (astro > svgo > css-select 6); 
 id = "GHSA-9j36-46c5-8qff"
 ignoreUntil = 2027-03-31
 reason = "css-what 7 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-what 8 yet."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+ignoreUntil = 2027-03-31
+reason = "domutils 3 reaches only the docs build (astro > svgo > css-select 6); svgo has no release on css-select 7, which moves to domutils 4."
