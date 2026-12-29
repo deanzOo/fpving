@@ -307,7 +307,12 @@ export const startApp = async (
       rates: overrides.rates ?? createHttpFxRates(globalThis.fetch),
       scheduler: overrides.scheduler ?? createTimerScheduler(),
     };
-    const parts: LiveParts = { host, deps, scans: await startScheduler(deps) };
+    const parts: LiveParts = {
+      host,
+      deps,
+      scans: await startScheduler(deps),
+      catalogs: createPluginCatalogGateway(() => parts.host),
+    };
     const settingsApplier = createSettingsApplier({ live: parts, applied: settings, startHost, gatewayFor });
     let stopping = false;
     opened({
@@ -319,12 +324,11 @@ export const startApp = async (
       },
     });
     currentHost = () => parts.host;
-    const catalogs = createPluginCatalogGateway(currentHost);
     api.attach({
       deps: () => parts.deps,
       gear: () => ({
         gear: parts.deps.repository.gear,
-        catalogs,
+        catalogs: parts.catalogs,
         ids: parts.deps.ids,
         clock: parts.deps.clock,
       }),
