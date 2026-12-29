@@ -23,9 +23,11 @@ interface StoredSpecs {
   readonly specs: Readonly<Record<string, SpecValue>>;
 }
 
+const KIND_FIELD = "kind";
+
 const stripSources = (item: StoredSpecs): Record<string, unknown> => ({
   ...Object.fromEntries(Object.entries(item.specs).map(([field, spec]) => [field, spec.value])),
-  kind: item.kind,
+  [KIND_FIELD]: item.kind,
 });
 
 /** Accepts gear the user owns. Its specs, with their sources stripped, must satisfy `gearSpecsSchema`. */
@@ -39,7 +41,7 @@ export const gearItemSchema = z
     catalogRef: z.object({ pluginId: pluginIdSchema, key: z.string().min(1) }).nullable(),
     specs: z.record(z.string(), specValueSchema),
   })
-  .refine((item) => gearSpecsSchema.safeParse(stripSources(item)).success, {
+  .refine((item) => !(KIND_FIELD in item.specs) && gearSpecsSchema.safeParse(stripSources(item)).success, {
     error: "specs must satisfy the gear spec vocabulary of the item's kind",
     path: ["specs"],
   });

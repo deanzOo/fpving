@@ -112,8 +112,6 @@ const same = (a: SpecRawValue, b: SpecRawValue): boolean => canonical(a) === can
 
 const fold = (name: string): string => name.trim().replaceAll(/\s+/gu, " ").toLowerCase();
 
-const KIND_FIELD = "kind";
-
 /**
  * Searches every installed catalog and merges the entries that are the same item: the same kind and a name equal once
  * case and whitespace are folded.
@@ -196,8 +194,8 @@ const build = (
   draft: GearDraft,
   specs: Readonly<Record<string, SpecValue>>,
 ): Result<GearItem, InvalidSpecs> => {
-  const parsed = KIND_FIELD in specs ? null : gearItemSchema.safeParse({ ...draft, id, createdAt, specs });
-  return parsed?.success === true ? ok(parsed.data) : err({ kind: GearErrorKind.InvalidSpecs });
+  const parsed = gearItemSchema.safeParse({ ...draft, id, createdAt, specs });
+  return parsed.success ? ok(parsed.data) : err({ kind: GearErrorKind.InvalidSpecs });
 };
 
 /**

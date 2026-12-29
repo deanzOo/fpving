@@ -37,6 +37,11 @@ describe("Gear item", () => {
     );
   });
 
+  it("rejects a spec named kind, even when it names the item's own kind", () => {
+    const specs = { kind: { source: SpecSource.User, value: GearKind.Battery } };
+    expect(gearItemSchema.safeParse(battery(specs)).success).toBe(false);
+  });
+
   it("cannot store a spec without a source", () => {
     expect(gearItemSchema.safeParse(battery({ cells: CELLS })).success).toBe(false);
     expect(gearItemSchema.safeParse(battery({ cells: { value: CELLS } })).success).toBe(false);
