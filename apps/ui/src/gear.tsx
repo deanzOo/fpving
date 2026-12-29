@@ -4,6 +4,7 @@ import { SpecSource } from "@fpving/core";
 import type { GearItem, SpecValue } from "@fpving/core";
 import { GearKind } from "@fpving/plugin-sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UseMutationResult } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { z } from "zod";
@@ -47,24 +48,22 @@ const withSpec = (item: GearItem, field: string, spec: SpecValue | null) => {
   };
 };
 
-const ChangeDetail = ({ item, catalogRef, field, change, resolved }: {
-  readonly item: GearItem;
+interface Resolution {
+  readonly field: string;
+  readonly spec: SpecValue | null;
+}
+
+const ChangeDetail = ({ catalogRef, field, change, resolving }: {
   readonly catalogRef: CatalogRef;
   readonly field: GearField;
   readonly change: Change;
-  readonly resolved: () => void;
+  readonly resolving: UseMutationResult<GearItem, Error, Resolution>;
 }) => {
-  const client = useClient();
-  const changed = useGearChanged();
-  const resolving = useMutation({
-    mutationFn: async (spec: SpecValue | null) =>
-      client.updateGear({ gearId: item.id }, withSpec(item, field.name, spec)),
-    onSuccess: async () => {
-      resolved();
-      await changed();
-    },
-  });
-  const keeping = resolving.isPending && resolving.variables?.source === SpecSource.User;
+  const own = resolving.variables?.field === field.name ? resolving.variables : null;
+  const keeping = own?.spec?.source === SpecSource.User;
+  const resolve = (spec: SpecValue | null) => {
+    resolving.mutate({ field: field.name, spec });
+  };
   const words = (value: Change["saved"]) => specWords(field.name, value).join(" / ");
   const now = change.catalog === null ? "no longer gives a value" : `now says ${words(change.catalog)}`;
   return (
@@ -78,7 +77,7 @@ const ChangeDetail = ({ item, catalogRef, field, change, resolved }: {
           pending={resolving.isPending}
           pendingLabel={keeping ? "Keeping…" : undefined}
           onClick={() => {
-            resolving.mutate({ source: SpecSource.User, value: change.saved });
+            resolve({ source: SpecSource.User, value: change.saved });
           }}
         >
           Keep mine
@@ -86,9 +85,9 @@ const ChangeDetail = ({ item, catalogRef, field, change, resolved }: {
         <Button
           size={ButtonSize.Small}
           pending={resolving.isPending}
-          pendingLabel={keeping ? undefined : "Updating…"}
+          pendingLabel={own === null || keeping ? undefined : "Updating…"}
           onClick={() => {
-            resolving.mutate(
+            resolve(
               change.catalog === null
                 ? null
                 : { source: SpecSource.Catalog, pluginId: catalogRef.pluginId, value: change.catalog },
@@ -99,7 +98,7 @@ const ChangeDetail = ({ item, catalogRef, field, change, resolved }: {
         </Button>
       </div>
       <div className="has-[p]:mt-2">
-        <Refused error={resolving.error} />
+        <Refused error={own === null ? null : resolving.error} />
       </div>
     </div>
   );
@@ -125,6 +124,17 @@ const GearCard = ({ row: { item, changes }, edit, editButton, removal }: {
     onMutate: removal.start,
     onError: removal.fail,
     onSuccess: changed,
+  });
+  const resolving = useMutation({
+    mutationFn: async ({ field, spec }: Resolution) =>
+      client.updateGear({ gearId: item.id }, withSpec(item, field, spec)),
+    onSuccess: async (_saved, { field }) => {
+      if (opened === field) {
+        setOpened(null);
+        heading.current?.focus();
+      }
+      await changed();
+    },
   });
   const { catalogRef } = item;
   const resolvable = catalogRef === null ? [] : changes.map((change) => ({ change, catalogRef }));
@@ -184,14 +194,10 @@ const GearCard = ({ row: { item, changes }, edit, editButton, removal }: {
         ? null
         : (
             <ChangeDetail
-              item={item}
               catalogRef={open.change.catalogRef}
               field={open.field}
               change={open.change.change}
-              resolved={() => {
-                setOpened(null);
-                heading.current?.focus();
-              }}
+              resolving={resolving}
             />
           )}
       <div className="has-[p]:mt-2">

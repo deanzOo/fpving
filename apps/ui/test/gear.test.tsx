@@ -13,6 +13,9 @@ import "../src/styles.css";
 
 const KINDS = ["Radios", "Goggles", "Quads", "Batteries", "Chargers", "Tools"];
 const CHANGED = { "g-quad": [{ field: "videoSystem", saved: "analog-5g8", catalog: "dji-o4" }] };
+const CHANGED_TWICE = {
+  "g-quad": [...CHANGED["g-quad"], { field: "rcLink", saved: "elrs-2g4", catalog: "crossfire" }],
+};
 const TEN = 10;
 const MAH_450 = 450;
 
@@ -129,6 +132,42 @@ describe("My gear", () => {
     await otherButton.click({ force: true });
     expect(sentWith(api, "PATCH")).toHaveLength(1);
     held.release();
+  });
+
+  it("shows a refused change only on the field it was for", async () => {
+    const api = gearApi(deansGear(), undefined, CHANGED_TWICE);
+    api.on(at(apiRoutes.updateGear, { gearId: "g-quad" }),
+      failWith(HttpStatus.NotFound, ApiErrorKind.GearNotFound, "no gear has this id"));
+    const screen = await openChange(api);
+    await screen.getByRole("button", { name: "Keep mine" }).click();
+    const refusal = screen.getByText("no gear has this id");
+    await expect.element(refusal).toBeVisible();
+    await screen.getByRole("button", { name: "Changed: Radio link" }).click();
+    await expect.element(refusal).not.toBeInTheDocument();
+  });
+
+  it("holds the other changed fields while one saves, and leaves the one opened meanwhile open", async () => {
+    const held = gate();
+    const api = gearApi(deansGear(), undefined, CHANGED_TWICE);
+    api.on(at(apiRoutes.updateGear, { gearId: "g-quad" }), heldBy(held, reply(wire.gearItem, air75())));
+    const screen = await openChange(api);
+    await screen.getByRole("button", { name: "Keep mine" }).click();
+    const other = screen.getByRole("button", { name: "Changed: Radio link" });
+    await other.click();
+    const keep = screen.getByRole("button", { name: "Keep mine" });
+    await expect.element(keep).toHaveAttribute("aria-disabled", "true");
+    await keep.click({ force: true });
+    expect(sentWith(api, "PATCH")).toHaveLength(1);
+    held.release();
+    await expect.element(keep).not.toHaveAttribute("aria-disabled", "true");
+    await expect.element(other).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("names a single charger port in the singular", async () => {
+    const screen = await open(gearApi([
+      ...deansGear(), owned("g-single", GearKind.Charger, "Single charger", { ports: 1 }),
+    ]));
+    await expect.element(screen.getByText("1 port", { exact: true })).toBeVisible();
   });
 
   it("removes a field the catalog no longer gives when Use catalog is chosen", async () => {

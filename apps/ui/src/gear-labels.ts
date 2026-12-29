@@ -102,7 +102,7 @@ const FIELD = {
   chemistry: choice("Chemistry", CHEMISTRY),
   capacityMah: count("Capacity (mAh)", (value) => `${String(value)}mAh`),
   connectors: choice("Connectors", CONNECTOR),
-  ports: count("Ports", (value) => `${String(value)} ports`),
+  ports: count("Ports", (value) => `${String(value)} ${value === 1 ? "port" : "ports"}`),
   toolType: choice("Tool type", TOOL),
 } as const satisfies Record<SpecField, ReturnType<typeof choice> | ReturnType<typeof count>>;
 
