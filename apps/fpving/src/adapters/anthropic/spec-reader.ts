@@ -1,5 +1,5 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { err, LlmErrorKind } from "@fpving/core";
+import { err, LlmErrorKind, textSchema } from "@fpving/core";
 import type { Logger, ReadSpecs, SpecReader } from "@fpving/core";
 import { GearKind, gearSpecsSchema } from "@fpving/plugin-sdk";
 import { z } from "zod";
@@ -9,7 +9,7 @@ import { SPECS_SYSTEM, specsMessage } from "./prompt.js";
 
 const NAME_FIELD = "name";
 const KIND_FIELD = "kind";
-const NAME = z.string().nullable();
+const NAME = textSchema.nullable();
 
 const [RADIO, GOGGLES, QUAD, BATTERY, CHARGER, TOOL] = gearSpecsSchema.options;
 
