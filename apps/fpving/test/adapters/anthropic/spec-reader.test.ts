@@ -51,11 +51,8 @@ describe("Spec reader", () => {
   });
 
   it.each(["", "   "])("leaves a blank name %j unknown", async (name) => {
-    const { reader } = readerReplying(JSON.stringify({ name, firmware: RadioFirmware.EdgeTx }));
-    expect(await reader.read(GearKind.Radio, PASTE)).toEqual({
-      ok: true,
-      value: { name: null, specs: { kind: GearKind.Radio, firmware: RadioFirmware.EdgeTx } },
-    });
+    const read = await readerReplying(JSON.stringify({ name })).reader.read(GearKind.Tool, PASTE);
+    expect(read).toEqual({ ok: true, value: { name: null, specs: { kind: GearKind.Tool } } });
   });
 
   it("leaves nulls, bad numbers and bad lists unknown", async () => {
