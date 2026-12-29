@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, err, ok, pluginIdSchema, settingsSchema } from "@fpving/core";
-import type { Settings } from "@fpving/core";
+import type { CatalogGateway, Settings } from "@fpving/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
 import { keylessLlmJudge } from "../../src/adapters/anthropic/llm-judge.ts";
@@ -10,7 +10,7 @@ import type { PluginHost } from "../../src/plugins/runtime/host.ts";
 import { ApiErrorKind } from "../../src/server/errors.ts";
 import { cleanUpTemp, openTempSqliteRepository } from "../adapters/sqlite/temp-db.ts";
 import { fakeServices } from "../plugins/runtime/fake-worker.ts";
-import { fakeGateway } from "../support/api-harness.ts";
+import { CATALOG, fakeGateway } from "../support/api-harness.ts";
 import { FX } from "../support/app-fixtures.ts";
 import { recordingLogger } from "../support/recording-logger.ts";
 
@@ -78,10 +78,18 @@ const applierHarness = async () => {
   };
   const stop = async (): Promise<void> => Promise.resolve();
   const scans = { scanNow: vi.fn(), stop, scanning: () => false, lastReport: () => null };
-  const live = { host, deps, scans };
+  const answering = { current: Promise.resolve() };
+  const catalogs: CatalogGateway = {
+    plugins: () => [CATALOG],
+    search: async () => answering.current.then(() => ok([])),
+    get: async () => answering.current.then(() => ok(null)),
+  };
+  const live = { host, deps, scans, catalogs };
   const applier = createSettingsApplier({ live, applied, startHost, gatewayFor: () => fakeGateway().gateway });
   const shutdowns = () => spies.map((spy) => spy.mock.calls.length);
-  return { applier, live, startHost, armed, repository, saving, hosts, spies, shutdowns, events, old, logger };
+  return {
+    applier, live, startHost, armed, repository, saving, hosts, spies, shutdowns, events, old, answering, logger,
+  };
 };
 
 describe("Settings applier", () => {
@@ -189,6 +197,26 @@ describe("Settings applier", () => {
     await searching;
     expect((await call).ok).toBe(true);
     expect(events).toEqual(["call finished", "search finished", "host 0 shut down"]);
+  });
+
+  it("lets running catalog calls finish before it shuts the old host down", async () => {
+    const { applier, live, hosts, events, answering } = await applierHarness();
+    const { gate, release } = held();
+    answering.current = gate;
+    expect(live.catalogs.plugins()).toEqual([CATALOG]);
+    const searching = live.catalogs.search(CATALOG, "pocket").then(() => {
+      events.push("search finished");
+    });
+    const getting = live.catalogs.get(CATALOG, "pocket").then(() => {
+      events.push("get finished");
+    });
+    const applying = applier.apply(US);
+    await vi.waitFor(() => {
+      expect(live.host).toBe(hosts[1]);
+    });
+    release();
+    await Promise.all([applying, searching, getting]);
+    expect(events).toEqual(["search finished", "get finished", "host 0 shut down"]);
   });
 
   it("shuts the old host down after five seconds when a call through the old gateway never finishes", async () => {

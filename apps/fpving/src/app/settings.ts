@@ -1,6 +1,14 @@
 import { inspect } from "node:util";
 import { err, ok, startScheduler } from "@fpving/core";
-import type { MatchDeps, Result, SchedulerDeps, SchedulerHandle, Settings, StoreGateway } from "@fpving/core";
+import type {
+  CatalogGateway,
+  MatchDeps,
+  Result,
+  SchedulerDeps,
+  SchedulerHandle,
+  Settings,
+  StoreGateway,
+} from "@fpving/core";
 import type { PluginHost } from "../plugins/runtime/host.js";
 import type { SettingsChangeError } from "../server/api.js";
 import { ApiErrorKind } from "../server/errors.js";
@@ -14,11 +22,13 @@ export interface LiveParts {
   host: PluginHost;
   deps: AppDeps;
   scans: SchedulerHandle;
+  /** Reads `host` on every call, so it follows a replaced host. */
+  catalogs: CatalogGateway;
 }
 
 /** What {@link createSettingsApplier} needs. */
 export interface SettingsApplierOptions {
-  /** The running parts, replaced in place; the store gateway is wrapped at once so its running calls can be awaited. */
+  /** The running parts, replaced in place; both gateways are wrapped at once so their running calls can be awaited. */
   readonly live: LiveParts;
   /** The settings the running parts were started with. */
   readonly applied: Settings;
@@ -50,9 +60,11 @@ const settledEither = (): void => undefined;
 
 const changed = ok(undefined);
 
-type DrainableGateway = StoreGateway & { drained(): Promise<boolean> };
+interface Drainable {
+  drained(): Promise<boolean>;
+}
 
-const drainable = (gateway: StoreGateway): DrainableGateway => {
+const trackCalls = () => {
   const open = new Set<Promise<unknown>>();
   const track = async <T>(call: Promise<T>): Promise<T> => {
     open.add(call);
@@ -62,11 +74,26 @@ const drainable = (gateway: StoreGateway): DrainableGateway => {
       open.delete(call);
     }
   };
+  return { track, drained: async () => Promise.allSettled(open).then(() => true) };
+};
+
+const drainable = (gateway: StoreGateway): StoreGateway & Drainable => {
+  const { track, drained } = trackCalls();
   return {
     ...gateway,
     fetchListing: async (pluginId, url) => track(gateway.fetchListing(pluginId, url)),
     search: async (pluginId, query) => track(gateway.search(pluginId, query)),
-    drained: async () => Promise.allSettled(open).then(() => true),
+    drained,
+  };
+};
+
+const drainableCatalogs = (gateway: CatalogGateway): CatalogGateway & Drainable => {
+  const { track, drained } = trackCalls();
+  return {
+    plugins: () => gateway.plugins(),
+    search: async (pluginId, text) => track(gateway.search(pluginId, text)),
+    get: async (pluginId, key) => track(gateway.get(pluginId, key)),
+    drained,
   };
 };
 
@@ -76,7 +103,7 @@ const pluginsChanged = (before: Settings, after: Settings): boolean =>
 /**
  * Applies settings changes one at a time, each compared with the settings the running parts were started with. A new
  * ship-to country or display currency, which plugin workers receive when they start, starts a new plugin host; once
- * it is up the settings are saved, the gateway moves over to it, the calls still running through the old gateway get
+ * it is up the settings are saved, the gateway moves over to it, the calls still running on the old host get
  * up to five seconds to finish, then the old host is shut down. A host that fails to start, or settings that fail to
  * save, which also shuts the new host down, leave the old host running and the old settings saved, so the same change
  * can be retried. An old host that fails to shut down is logged as a warning and the change still succeeds; so is a new
@@ -94,6 +121,8 @@ export const createSettingsApplier = (options: SettingsApplierOptions): Settings
   const { live, startHost, gatewayFor } = options;
   let gateway = drainable(live.deps.stores);
   live.deps = { ...live.deps, stores: gateway };
+  const catalogs = drainableCatalogs(live.catalogs);
+  live.catalogs = catalogs;
   let applied = options.applied;
   let queue = Promise.resolve();
   let closed = false;
@@ -126,7 +155,8 @@ export const createSettingsApplier = (options: SettingsApplierOptions): Settings
         live.host = host;
         live.deps = { ...live.deps, stores: gateway };
         const { logger } = live.deps;
-        await raceDeadline(draining.drained(), DRAIN_DEADLINE_MS, () => {
+        const drained = Promise.all([draining.drained(), catalogs.drained()]).then(() => true);
+        await raceDeadline(drained, DRAIN_DEADLINE_MS, () => {
           logger.warn(DRAIN_MISSED, { deadlineMs: DRAIN_DEADLINE_MS });
         });
         await old.shutdown().catch((error: unknown) => {
