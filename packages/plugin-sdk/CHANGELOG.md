@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/deanzOo/fpving/compare/plugin-sdk-v0.1.0...plugin-sdk-v0.2.0) (2026-12-29)
+
+
+### Features
+
+* **core:** add my gear with catalog plugins ([#65](https://github.com/deanzOo/fpving/issues/65)) ([2ff3495](https://github.com/deanzOo/fpving/commit/2ff34950c88ec3a300915ce66125341b2d370d60))
+
 ## 0.1.0 (2026-11-04)
 
 
