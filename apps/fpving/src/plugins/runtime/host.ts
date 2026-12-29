@@ -327,7 +327,17 @@ export const startPluginHost = async (options: PluginHostOptions): Promise<Plugi
     },
     getCatalogEntry: async (pluginId, key) => {
       const found = await callCatalog(pluginId, { method: CallMethod.CatalogGet, key }, z.unknown());
-      return found.ok ? ok(found.value === null ? null : (keepValid(pluginId, [found.value])[0] ?? null)) : found;
+      if (!found.ok) {
+        return found;
+      }
+      const entry = found.value === null ? undefined : keepValid(pluginId, [found.value])[0];
+      if (entry !== undefined && entry.key !== key) {
+        options.services.logger.warn("dropped a catalog entry under another key", {
+          pluginId, asked: key, got: entry.key,
+        });
+        return ok(null);
+      }
+      return ok(entry ?? null);
     },
     shutdown: async () => {
       closed = true;

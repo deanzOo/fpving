@@ -453,6 +453,15 @@ describe("Plugin host catalog plugins", () => {
     ]);
   });
 
+  it("treats an entry under another key as no entry, and warns", async () => {
+    const { host, workerFor, mocks } = await startWithCatalog();
+    const asking = host.getCatalogEntry(CATALOG, "other-key");
+    expect(await answerCatalog(asking, workerFor(CATALOG_ENTRY.package), ok(BOXER))).toEqual(ok(null));
+    expect(mocks.warn).toHaveBeenCalledWith("dropped a catalog entry under another key", {
+      pluginId: CATALOG, asked: "other-key", got: BOXER.key,
+    });
+  });
+
   it("refuses a catalog call to a store and a store call to a catalog without reaching either worker", async () => {
     const { host, workerFor } = await startWithCatalog();
     expect(await host.searchCatalog(SHOP, "x")).toEqual(catalogFailure("the plugin example-shop is not loaded"));
