@@ -14,7 +14,7 @@ import {
   TREND_DAYS,
 } from "@fpving/core";
 import type { Alert } from "@fpving/core";
-import { GearKind, StoreErrorKind } from "@fpving/plugin-sdk";
+import { CatalogErrorKind, GearKind, StoreErrorKind } from "@fpving/plugin-sdk";
 import type { CatalogEntry } from "@fpving/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -814,6 +814,15 @@ describe("Gear API", () => {
       failedPlugins: [],
       catalogs: 1,
     });
+  });
+
+  it("counts the catalogs it asked, even when one goes away during the search", async () => {
+    vi.spyOn(api.runtime.gear().catalogs, "search").mockImplementation(async () => {
+      api.catalogEntries.clear();
+      return Promise.resolve(err({ kind: CatalogErrorKind.Failed, detail: "crashed" }));
+    });
+    const response = await api.request("GET", `${apiRoutes.searchCatalog.url}?q=pock`);
+    expect(response.json()).toEqual({ matches: [], failedPlugins: [CATALOG], catalogs: 1 });
   });
 
   it("answers no matches and no catalogs when none is installed", async () => {

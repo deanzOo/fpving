@@ -441,8 +441,9 @@ export const registerApiRoutes = (server: AppServer): { attach(runtime: ApiRunti
         return reply.code(restarting.status).send(restarting.body);
       }
       const gear = runtime().gear();
+      const catalogs = gear.catalogs.plugins().length;
       const { matches, failedPlugins } = await searchCatalog(gear, q);
-      return reply.code(HttpStatus.Ok).send({ matches, failedPlugins, catalogs: gear.catalogs.plugins().length });
+      return reply.code(HttpStatus.Ok).send({ matches, failedPlugins, catalogs });
     },
   });
 
